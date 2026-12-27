@@ -183,42 +183,68 @@
     updateSaveBtn();
   }
 
-  // Extract English word & sentence context at exact mouse point
-  function getWordAtPoint(x, y) {
-    let range = null;
-    if (document.caretRangeFromPoint) {
-      range = document.caretRangeFromPoint(x, y);
-    } else if (document.caretPositionFromPoint) {
-      const pos = document.caretPositionFromPoint(x, y);
-      if (pos) {
-        range = document.createRange();
-        range.setStart(pos.offsetNode, pos.offset);
-      }
-    }
-    if (!range || !range.startContainer || range.startContainer.nodeType !== Node.TEXT_NODE) {
-      return null;
-    }
-
-    const text = range.startContainer.textContent || '';
-    const offset = range.startOffset;
+  function extractWordFromText(text, offset) {
     const isWordChar = (ch) => /[A-Za-z'-]/.test(ch);
-
-    let start = offset;
-    let end = offset;
+    let start = Math.max(0, Math.min(offset, text.length));
+    let end = start;
     if (start > 0 && !isWordChar(text[start] || '') && isWordChar(text[start - 1])) {
       start--;
       end = start;
     }
     if (!isWordChar(text[start] || '')) return null;
-
     while (start > 0 && isWordChar(text[start - 1])) start--;
     while (end < text.length && isWordChar(text[end])) end++;
-
     const word = text.slice(start, end).replace(/^[-']+|[-']+$/g, '');
     if (!word || !/[A-Za-z]/.test(word)) return null;
+    return { word, context: text.trim().slice(0, 200) };
+  }
 
-    const context = text.trim().slice(0, 200);
-    return { word, context };
+  // Extract English word & sentence context at exact mouse point (supports Shadow DOM & fallback)
+  function getWordAtPoint(x, y, targetEl) {
+    // 1. Standard caretRangeFromPoint / caretPositionFromPoint
+    let node = null;
+    let offset = 0;
+
+    if (document.caretPositionFromPoint) {
+      const pos = document.caretPositionFromPoint(x, y);
+      if (pos) {
+        node = pos.offsetNode;
+        offset = pos.offset;
+      }
+    } else if (document.caretRangeFromPoint) {
+      const range = document.caretRangeFromPoint(x, y);
+      if (range) {
+        node = range.startContainer;
+        offset = range.startOffset;
+      }
+    }
+
+    if (node && node.nodeType === Node.TEXT_NODE) {
+      const hit = extractWordFromText(node.textContent || '', offset);
+      if (hit) return hit;
+    }
+
+    // 2. Drill into open Shadow DOM if target hosts one
+    if (targetEl && targetEl.shadowRoot && targetEl.shadowRoot.caretPositionFromPoint) {
+      const sPos = targetEl.shadowRoot.caretPositionFromPoint(x, y);
+      if (sPos && sPos.offsetNode && sPos.offsetNode.nodeType === Node.TEXT_NODE) {
+        const hit = extractWordFromText(sPos.offsetNode.textContent || '', sPos.offset);
+        if (hit) return hit;
+      }
+    }
+
+    // 3. Fallback: if clicked element is a short single-word span/link/code token
+    if (targetEl && targetEl.childNodes && targetEl.childNodes.length === 1 && targetEl.firstChild.nodeType === Node.TEXT_NODE) {
+      const raw = (targetEl.textContent || '').trim();
+      if (raw.length > 0 && raw.length <= 32 && /^[A-Za-z'-]+$/.test(raw)) {
+        const word = raw.replace(/^[-']+|[-']+$/g, '');
+        if (word && /[A-Za-z]/.test(word)) {
+          return { word, context: (targetEl.parentElement?.textContent || raw).trim().slice(0, 200) };
+        }
+      }
+    }
+
+    return null;
   }
 
   async function showWordPopup(word, context, x, y) {
@@ -319,7 +345,7 @@
       return;
     }
 
-    const hit = getWordAtPoint(e.clientX, e.clientY);
+    const hit = getWordAtPoint(e.clientX, e.clientY, e.target);
     if (!hit) {
       hideCard();
       return;
