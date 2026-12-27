@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="paper">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReadFlow · 每日时事英语阅读</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" data-view="read">
+        <div class="brand-mark">R</div>
+        <div class="brand-text">
+          <span class="brand-name">ReadFlow</span>
+          <span class="brand-sub">每日英语阅读</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="主导航">
+        <button class="nav-tab active" data-view="read">
+          <span>今日阅读</span>
+        </button>
+        <button class="nav-tab" data-view="review">
+          <span>遗忘曲线复习</span>
+          <span class="badge due-badge" id="dueBadge" hidden>0</span>
+        </button>
+        <button class="nav-tab" data-view="vocab">
+          <span>生词本</span>
+          <span class="badge count-badge" id="vocabCountBadge">0</span>
+        </button>
+        <button class="nav-tab" data-view="settings">
+          <span>设置</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="icon-btn" id="themeToggleBtn" title="切换护眼主题">◐</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== 今日阅读视图 ==================== -->
+    <section id="view-read" class="view active">
+      <div class="control-strip">
+        <div class="control-group">
+          <label class="ctrl-label">难度</label>
+          <div class="segmented" id="levelFilter">
+            <button data-value="all">全部</button>
+            <button data-value="A2">基础</button>
+            <button data-value="CET-4" class="active">四级</button>
+            <button data-value="CET-6">六级</button>
+            <button data-value="IELTS">外刊</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label class="ctrl-label">频道</label>
+          <select id="categoryFilter" class="select-input">
+            <option value="all">全部频道</option>
+            <option value="world">国际时事</option>
+            <option value="china">中国视角</option>
+            <option value="tech">科技前沿</option>
+            <option value="science">自然环保</option>
+            <option value="education">教育文化</option>
+          </select>
+        </div>
+
+        <div class="control-group right-group">
+          <button class="btn btn-ghost" id="refreshNewsBtn" title="重新联网抓取最新英文新闻">
+            ↻ 刷新新闻
+          </button>
+          <button class="btn btn-primary" id="nextArticleBtn">
+            下一篇 →
+          </button>
+        </div>
+      </div>
+
+      <div class="status-banner" id="newsStatusBanner">
+        <span class="dot live"></span>
+        <span id="newsStatusText">正在连接 BBC / The Guardian / NPR / Global Times / 新华网获取最新英文资讯…</span>
+      </div>
+
+      <article class="reader-card" id="readerCard">
+        <div class="article-meta">
+          <div class="meta-left">
+            <span class="source-pill" id="articleSource">BBC World</span>
+            <span class="level-pill" id="articleLevel">CET-4</span>
+            <span class="meta-dim" id="articleWordCount">0 词</span>
+            <span class="meta-dim" id="articleTime"></span>
+          </div>
+          <div class="meta-right">
+            <button class="btn-chip bilingual-chip" id="bilingualToggleBtn" title="切换左英右中双语对照">文/译 双语对照</button>
+            <button class="btn-chip" id="speakArticleBtn" title="朗读整篇文章">🔊 朗读</button>
+            <button class="btn-chip" id="translateTitleBtn" title="翻译标题">译标题</button>
+            <button class="btn-chip" id="fontDownBtn" title="缩小字号">A-</button>
+            <button class="btn-chip" id="fontUpBtn" title="放大字号">A+</button>
+          </div>
+        </div>
+
+        <h1 class="article-title" id="articleTitle">Loading article...</h1>
+        <div class="title-translation" id="titleTranslation" hidden></div>
+
+        <div class="reading-tip">
+          提示：<strong>单击任意单词</strong>查看音标、中文释义并加入生词本；<strong>划选句子</strong>弹出整句翻译；<span class="tip-highlight">琥珀色标记</span>代表你的生词。
+        </div>
+
+        <div class="article-body" id="articleBody"></div>
+
+        <!-- 复习文章专属打卡栏 -->
+        <div class="review-checkin-panel" id="reviewCheckinPanel" hidden>
+          <div class="checkin-header">
+            <h3>本文遗忘曲线复习词打卡</h3>
+            <p>读完文章后，根据你的记忆情况点击按钮，系统会自动计算下次复习时间：</p>
+          </div>
+          <div class="checkin-list" id="checkinList"></div>
+        </div>
+
+        <div class="article-footer">
+          <div class="footer-left">
+            <a id="articleOriginalLink" class="original-link" href="#" target="_blank" rel="noopener noreferrer" hidden>
+              阅读原网页 ↗
+            </a>
+          </div>
+          <div class="footer-right">
+            <button class="btn btn-secondary" id="genReviewQuickBtn">✨ 用生词生成复习篇</button>
+            <button class="btn btn-primary" id="nextArticleBottomBtn">生成下一篇 →</button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== 遗忘曲线复习生成视图 ==================== -->
+    <section id="view-review" class="view">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2>遗忘曲线 · 智能文章生成</h2>
+            <p class="panel-desc">系统依据艾宾浩斯遗忘曲线（5分钟 → 30分钟 → 12小时 → 1天 → 2天 → 4天 → 7天 → 15天 → 30天），自动挑选最需要复习的单词编成新文章。</p>
+          </div>
+          <button class="btn btn-primary btn-lg" id="generateReviewArticleBtn">
+            ✨ 生成复习文章
+          </button>
+        </div>
+
+        <div class="gen-options">
+          <div class="opt-item">
+            <label>目标难度</label>
+            <select id="genLevelSelect" class="select-input">
+              <option value="A2">基础入门 (A2)</option>
+              <option value="CET-4" selected>英语四级 (CET-4)</option>
+              <option value="CET-6">英语六级 (CET-6)</option>
+              <option value="IELTS">雅思 / 外刊 (IELTS)</option>
+            </select>
+          </div>
+          <div class="opt-item">
+            <label>文章篇幅</label>
+            <select id="genLengthSelect" class="select-input">
+              <option value="short">精炼短文 (~160 词)</option>
+              <option value="medium" selected>标准日报 (~260 词)</option>
+              <option value="long">深度阅读 (~380 词)</option>
+            </select>
+          </div>
+          <div class="opt-item">
+            <label>文章场景</label>
+            <select id="genTopicSelect" class="select-input">
+              <option value="random">随机切换</option>
+              <option value="news">今日观察日报</option>
+              <option value="tech">科技与未来生活</option>
+              <option value="campus">校园与成长故事</option>
+              <option value="culture">城市文化与旅行</option>
+            </select>
+          </div>
+          <div class="opt-item">
+            <label>每篇复习词数</label>
+            <select id="genWordCountSelect" class="select-input">
+              <option value="5">5 个词</option>
+              <option value="8" selected>8 个词</option>
+              <option value="12">12 个词</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="curve-stats" id="curveStats"></div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-header compact">
+          <h3>待复习候选单词 <span class="muted-count" id="candidateCount">0</span></h3>
+          <span class="hint-text">默认自动优先勾选到期单词，也可以手动点选</span>
+        </div>
+        <div id="candidateWords" class="candidate-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 生词本视图 ==================== -->
+    <section id="view-vocab" class="view">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2>我的生词本</h2>
+            <p class="panel-desc">记录每一次阅读中遇到的陌生单词，按遗忘曲线阶段管理复习进度。</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-ghost" id="exportVocabBtn">导出备份</button>
+            <label class="btn btn-ghost file-btn">
+              导入备份
+              <input type="file" id="importVocabInput" accept=".json" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div class="vocab-toolbar">
+          <input type="search" id="vocabSearchInput" class="text-input" placeholder="搜索英文或中文释义…" />
+          <div class="segmented" id="vocabFilterTabs">
+            <button data-value="all" class="active">全部</button>
+            <button data-value="due">今日到期</button>
+            <button data-value="learning">记忆中</button>
+            <button data-value="mastered">已掌握</button>
+          </div>
+        </div>
+
+        <div id="vocabList" class="vocab-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 设置视图 ==================== -->
+    <section id="view-settings" class="view">
+      <div class="panel-card settings-card">
+        <h2>阅读与学习设置</h2>
+
+        <div class="setting-row">
+          <div>
+            <strong>默认英语水平</strong>
+            <p>控制默认筛选的时事难度以及生成复习文章的语言风格</p>
+          </div>
+          <select id="settingLevel" class="select-input">
+            <option value="A2">基础入门 (A2)</option>
+            <option value="CET-4">英语四级 (CET-4)</option>
+            <option value="CET-6">英语六级 (CET-6)</option>
+            <option value="IELTS">雅思 / 外刊 (IELTS)</option>
+          </select>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>默认文章长度</strong>
+            <p>生成遗忘曲线复习文章时的默认篇幅</p>
+          </div>
+          <select id="settingLength" class="select-input">
+            <option value="short">短篇 (~160 词)</option>
+            <option value="medium">中篇 (~260 词)</option>
+            <option value="long">长篇 (~380 词)</option>
+          </select>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>阅读主题</strong>
+            <p>支持米白纸感、暖黄护眼、深夜暗色三种配色</p>
+          </div>
+          <select id="settingTheme" class="select-input">
+            <option value="paper">纸感日间</option>
+            <option value="sepia">暖黄护眼</option>
+            <option value="dark">深夜暗色</option>
+          </select>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>朗读语速</strong>
+            <p>调整浏览器英文语音朗读的速度</p>
+          </div>
+          <div class="range-wrap">
+            <input type="range" id="settingRate" min="0.7" max="1.3" step="0.05" value="0.95" />
+            <span id="settingRateLabel">0.95x</span>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="ai-section">
+          <h3>可选：AI API 增强（默认无需配置）</h3>
+          <p class="panel-desc">不填写时，软件完全免费使用实时 RSS 新闻 + 有道词典 + 本地智能文章合成引擎。如果你以后有 DeepSeek / OpenAI / 硅基流动等兼容接口的 Key，填在下面即可自动升级为母语级整句翻译与定制 AI 文章生成。</p>
+
+          <div class="form-grid">
+            <div class="form-field">
+              <label>API Base URL</label>
+              <input type="text" id="aiBaseUrl" class="text-input" placeholder="例如：https://api.deepseek.com/v1" />
+            </div>
+            <div class="form-field">
+              <label>模型名称</label>
+              <input type="text" id="aiModel" class="text-input" placeholder="例如：deepseek-chat" />
+            </div>
+            <div class="form-field full">
+              <label>API Key（仅保存在本地）</label>
+              <input type="password" id="aiApiKey" class="text-input" placeholder="sk-..." />
+            </div>
+          </div>
+        </div>
+
+        <div class="setting-actions">
+          <button class="btn btn-primary" id="saveSettingsBtn">保存设置</button>
+          <span class="save-hint" id="saveHint"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 单词翻译浮层 ==================== -->
+  <div class="word-popover" id="wordPopover" hidden role="dialog" aria-label="单词翻译">
+    <div class="popover-head">
+      <div>
+        <div class="popover-word-row">
+          <span class="popover-word" id="popWord">word</span>
+          <button class="icon-btn sm" id="popSpeakBtn" title="朗读单词">🔊</button>
+        </div>
+        <div class="popover-phonetic" id="popPhonetic"></div>
+      </div>
+      <button class="icon-btn sm close-btn" id="popCloseBtn" title="关闭">×</button>
+    </div>
+
+    <div class="popover-tags" id="popTags"></div>
+    <div class="popover-body" id="popBody">
+      <div class="pop-loading">正在查询释义…</div>
+    </div>
+
+    <div class="popover-footer">
+      <button class="btn btn-primary btn-sm" id="popToggleVocabBtn">+ 加入生词本</button>
+    </div>
+  </div>
+
+  <!-- ==================== 划选句子浮动工具条 ==================== -->
+  <div class="selection-bar" id="selectionBar" hidden>
+    <button class="sel-btn primary" id="selTranslateBtn">译 中文翻译</button>
+    <button class="sel-btn" id="selSpeakBtn">🔊 朗读</button>
+  </div>
+
+  <!-- ==================== 句子翻译抽屉/弹窗 ==================== -->
+  <div class="sentence-modal" id="sentenceModal" hidden>
+    <div class="sentence-card">
+      <div class="popover-head">
+        <h3>选中句子翻译</h3>
+        <button class="icon-btn sm close-btn" id="sentCloseBtn">×</button>
+      </div>
+      <div class="sent-en" id="sentEn"></div>
+      <div class="sent-zh" id="sentZh">正在翻译…</div>
+      <div class="sent-notes" id="sentNotes"></div>
+      <div class="popover-footer">
+        <button class="btn btn-ghost btn-sm" id="sentSpeakBtn">🔊 朗读句子</button>
+        <button class="btn btn-primary btn-sm" id="sentCopyBtn">复制译文</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="/js/data.js"></script>
+  <script src="/js/generator.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
