@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "ReadFlow 英语查词 (Alt+单击)",
+  "version": "1.0.0",
+  "description": "按住 Alt 单击任意网页上的英文单词，即时显示音标、中文释义、四六级/雅思标签、例句与朗读，并支持收藏生词导出到 ReadFlow 遗忘曲线复习。",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://dict.youdao.com/*",
+    "https://api.dictionaryapi.dev/*"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "ReadFlow 英语查词",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
